@@ -1,0 +1,151 @@
+:root {
+  --navy: #0a192f;
+  --navy-card: rgba(17, 34, 64, 0.88);
+  --gold: #d4af37;
+  --gold-hover: #b8962e;
+}
+
+body {
+  font-family: 'Poppins', sans-serif;
+  color: #1e293b;
+}
+
+.font-serif {
+  font-family: 'Playfair Display', serif;
+}
+
+.bg-navy {
+  background-color: var(--navy) !important;
+}
+
+.bg-navy-soft {
+  background-color: rgba(10, 25, 47, 0.08);
+}
+
+.text-navy {
+  color: var(--navy) !important;
+}
+
+.text-gold {
+  color: var(--gold) !important;
+}
+
+.text-gold-dark {
+  color: var(--gold-hover) !important;
+}
+
+.bg-gold {
+  background-color: var(--gold) !important;
+}
+
+.link-gold {
+  color: var(--gold);
+}
+
+.link-gold:hover {
+  color: #f3d060;
+  text-decoration: underline !important;
+}
+
+.ls-wide {
+  letter-spacing: 1.5px;
+}
+
+.badge-gold {
+  background-color: rgba(212, 175, 55, 0.18);
+  color: var(--gold);
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  letter-spacing: 0.5px;
+}
+
+.btn-gold {
+  background-color: var(--gold);
+  color: var(--navy);
+  border: none;
+  transition: all 0.2s ease;
+}
+
+.btn-gold:hover:not(:disabled) {
+  background-color: var(--gold-hover);
+  color: var(--navy);
+  transform: translateY(-1px);
+}
+
+.btn-outline-navy {
+  color: var(--navy);
+  border-color: var(--navy);
+}
+
+.btn-outline-navy:hover {
+  background-color: var(--navy);
+  color: #ffffff;
+}
+
+.hero-section {
+  background-size: cover;
+  background-position: center;
+}
+
+.logistics-box {
+  background-color: var(--navy-card);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+}
+
+.form-card-gold {
+  border-top: 5px solid var(--gold) !important;
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  border-color: var(--navy);
+  box-shadow: 0 0 0 0.2rem rgba(10, 25, 47, 0.15);
+}
+
+.form-check-input:checked {
+  background-color: var(--navy);
+  border-color: var(--navy);
+}
+
+.interest-option {
+  cursor: pointer;
+  background-color: #f8fafc;
+  transition: all 0.15s ease;
+}
+
+.interest-option:hover {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1 !important;
+}
+
+.icon-box {
+  width: 52px;
+  height: 52px;
+  background-color: rgba(10, 25, 47, 0.06);
+  color: var(--navy);
+}
+
+.gallery-card {
+  height: 250px;
+}
+
+.gallery-card img {
+  transition: transform 0.35s ease;
+}
+
+.gallery-card:hover img {
+  transform: scale(1.05);
+}
+
+.gallery-overlay {
+  background: linear-gradient(transparent, rgba(10, 25, 47, 0.92));
+  padding-top: 28px !important;
+}
+
+.loader-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: var(--navy);
+  z-index: 9999;
+}
