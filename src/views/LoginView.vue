@@ -1,4 +1,5 @@
 <script setup>
+
     import { ref, onBeforeUnmount } from 'vue'
     import { useRouter } from 'vue-router'
     import { useAuthStore } from '../stores/authStore'
@@ -12,11 +13,11 @@
     
     const onSubmit = async () =>
     {
-        const ok = await auth.loginSimulado({
+        const ok = await auth.login({
             email: email.value,
             password: password.value,
         })
-    
+
         if(ok)
             router.push({ name: 'dashboard' })
     }
@@ -24,6 +25,7 @@
     onBeforeUnmount(() => {
         auth.error = ''
     })
+
 </script>
 
 <template>

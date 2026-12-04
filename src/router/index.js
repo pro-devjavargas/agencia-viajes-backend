@@ -5,15 +5,26 @@ import LoginView from '../views/LoginView.vue'
 const routes = [
     {
         path: '/',
+        name: 'dashboard',
+        component: () => import('../views/DashboardView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/login',
         name: 'login',
         component: LoginView,
         meta: { guestOnly: true },
     },
     {
-        path: '/dashboard',
-        name: 'dashboard',
-        // Placeholder temporal hasta que armemos la interfaz del sistema
-        component: () => import('../views/PlaceholderDashboardView.vue'),
+        path: '/registros',
+        name: 'registros',
+        component: () => import('../views/RegistrosView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/lideres',
+        name: 'lideres',
+        component: () => import('../views/LideresView.vue'),
         meta: { requiresAuth: true },
     },
     {
@@ -30,13 +41,11 @@ const router = createRouter({
 router.beforeEach((to) => {
     const auth = useAuthStore()
 
-    if(to.meta.requiresAuth && !auth.isAuthenticated)
-    {
+    if (to.meta.requiresAuth && !auth.isAuthenticated) {
         return { name: 'login' }
     }
 
-    if(to.meta.guestOnly && auth.isAuthenticated)
-    {
+    if (to.meta.guestOnly && auth.isAuthenticated) {
         return { name: 'dashboard' }
     }
 })

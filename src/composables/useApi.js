@@ -1,9 +1,8 @@
-import { ref, computed } from 'vue'
 import axios from 'axios'
 
 const baseURL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
-const TOKEN_KEY = 'admin_auth_token'
-const token = ref(localStorage.getItem(TOKEN_KEY) || '')
+const TOKEN_KEY = 'incruises_access_token'
+
 const axiosInstance = axios.create({
     baseURL,
     headers: {
@@ -12,31 +11,29 @@ const axiosInstance = axios.create({
     },
 })
 
-// Adjunta el Bearer token en cada petición si existe
+export function getStoredToken()
+{
+    return localStorage.getItem(TOKEN_KEY) || ''
+}
+
+export function setStoredToken(token)
+{
+    if(token)
+      localStorage.setItem(TOKEN_KEY, String(token).trim())
+    else
+      localStorage.removeItem(TOKEN_KEY)
+}
+
 axiosInstance.interceptors.request.use(
     (config) => {
-        if(token.value)
-        {
-            config.headers.Authorization = `Bearer ${token.value}`
-        }
+        const token = getStoredToken()
+        if(token)
+          config.headers.Authorization = `Bearer ${token}`
+
         return config
     },
     (error) => Promise.reject(error)
 )
-
-function setToken(newToken)
-{
-    token.value = newToken ? String(newToken).trim() : ''
-    if(token.value)
-        localStorage.setItem(TOKEN_KEY, token.value)
-    else
-        localStorage.removeItem(TOKEN_KEY)
-}
-
-function clearSession()
-{
-    setToken('')
-}
 
 function extractErrorMessage(errorData, fallback)
 {
@@ -44,7 +41,6 @@ function extractErrorMessage(errorData, fallback)
     if(typeof errorData === 'string') return errorData
     if(errorData.message) return errorData.message
 
-    // Errores de validación 422 de Laravel: { errors: { campo: ["msg"] } }
     if(errorData.errors && typeof errorData.errors === 'object')
     {
         const firstKey = Object.keys(errorData.errors)[0]
@@ -66,15 +62,14 @@ async function handleRequest(requestPromise)
             message: response.data?.message || '',
         }
     }
-    catch (error)
+    catch(error)
     {
         const httpStatus = error.response ? error.response.status : null
         const responseData = error.response ? error.response.data : error.message
 
-        // Si Laravel devuelve 401, el token expiró o es inválido
         if(httpStatus === 401)
         {
-            clearSession()
+            setStoredToken('')
         }
 
         return {
@@ -91,8 +86,6 @@ async function handleRequest(requestPromise)
 
 export function useApi()
 {
-    const isAuthenticated = computed(() => Boolean(token.value))
-
     const get = (url, config = {}) => handleRequest(axiosInstance.get(url, config))
     const post = (url, data = {}, config = {}) => handleRequest(axiosInstance.post(url, data, config))
     const put = (url, data = {}, config = {}) => handleRequest(axiosInstance.put(url, data, config))
@@ -100,10 +93,6 @@ export function useApi()
     const del = (url, config = {}) => handleRequest(axiosInstance.delete(url, config))
 
     return {
-        token,
-        isAuthenticated,
-        setToken,
-        clearSession,
         get,
         post,
         put,

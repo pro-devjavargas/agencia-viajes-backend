@@ -1,14 +1,17 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { useApi, getStoredToken, setStoredToken } from '../composables/useApi'
 
-const STORAGE_KEY = 'demo_auth_session'
+const USER_KEY = 'incruises_admin_user'
 
-export const useAuthStore = defineStore('auth', () => {
+export const useAuthStore = defineStore('auth', () =>
+{
+    const { post } = useApi()
 
-    const saved = (() => {
+    const savedUser = (() => {
         try
         {
-            return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')
+            return JSON.parse(localStorage.getItem(USER_KEY) || 'null')
         }
         catch
         {
@@ -16,58 +19,50 @@ export const useAuthStore = defineStore('auth', () => {
         }
     })()
 
-    const user = ref(saved?.user || null)
-    const token = ref(saved?.token || '')
+    const user = ref(savedUser)
+    const token = ref(getStoredToken())
     const loading = ref(false)
     const error = ref('')
     const isAuthenticated = computed(() => Boolean(token.value))
 
-    const persistSession = () => {
-        if(token.value)
+    const saveSession = (newToken, newUser = null) =>
+    {
+        token.value = newToken || ''
+        setStoredToken(token.value)
+
+        if(newUser)
         {
-            localStorage.setItem(
-                STORAGE_KEY,
-                JSON.stringify({ user: user.value, token: token.value })
-            )
+            user.value = newUser
+            localStorage.setItem(USER_KEY, JSON.stringify(newUser))
         }
-        else
+        else if(!newToken)
         {
-            localStorage.removeItem(STORAGE_KEY)
+            user.value = null
+            localStorage.removeItem(USER_KEY)
         }
     }
 
-  // Simulación de login para probar flujos en local
-    const loginSimulado = async ({ email, password }) =>
+    const login = async ({ email, password }) =>
     {
         error.value = ''
         loading.value = true
 
         try
         {
-            // Simula latencia de red
-            await new Promise((resolve) => setTimeout(resolve, 700))
-            const cleanEmail = (email || '').trim().toLowerCase()
-            if(!cleanEmail || !password)
-            {
-                error.value = 'Debes ingresar tu correo y contraseña.'
-                return false
-            }
+            const res = await post('/api/login', {
+                email: (email || '').trim(),
+                password,
+            })
 
-            // Credenciales de prueba: admin@demo.com / 123456
-            if(cleanEmail === 'admin@demo.com' && password === '123456')
+            const accessToken = res.data?.access_token
+
+            if(res.status && accessToken)
             {
-                user.value = {
-                    id: 1,
-                    name: 'Administrador Demo',
-                    email: cleanEmail,
-                    role: 'admin',
-                }
-                token.value = 'sim_token_' + Date.now()
-                persistSession()
+                saveSession(accessToken, res.data?.user || null)
                 return true
             }
 
-            error.value = 'Credenciales inválidas. Usa admin@demo.com / 123456 para probar.'
+            error.value = res.message || 'Credenciales inválidas. Verifica tu correo y contraseña.'
             return false
         }
         finally
@@ -76,21 +71,25 @@ export const useAuthStore = defineStore('auth', () => {
         }
     }
 
-    const logoutSimulado = async () =>
+    const logout = async () =>
     {
         loading.value = true
         try
         {
-            await new Promise((resolve) => setTimeout(resolve, 300))
-            user.value = null
-            token.value = ''
-            error.value = ''
-            persistSession()
+          // Si tu backend tiene ruta /api/logout protegida, puedes descomentarla:
+          // await post('/api/logout')
         }
         finally
         {
+            saveSession('', null)
+            error.value = ''
             loading.value = false
         }
+    }
+
+    const clearAuth = () =>
+    {
+        saveSession('', null)
     }
 
     return {
@@ -99,7 +98,8 @@ export const useAuthStore = defineStore('auth', () => {
         loading,
         error,
         isAuthenticated,
-        loginSimulado,
-        logoutSimulado,
+        login,
+        logout,
+        clearAuth,
     }
 })
