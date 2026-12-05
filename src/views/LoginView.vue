@@ -40,9 +40,9 @@
                         ACCESO AL SISTEMA
                     </span>
                     <h4 class="fw-bold text-navy mb-1">Iniciar Sesión</h4>
-                    <p class="text-muted small mb-0">
+                    <!-- <p class="text-muted small mb-0">
                         Prueba: <code>admin@demo.com</code> / <code>123456</code>
-                    </p>
+                    </p> -->
                 </div>
               
                 <div v-if="auth.error" class="alert alert-danger py-2 small text-center">

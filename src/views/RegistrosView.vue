@@ -1,161 +1,265 @@
 <script setup>
-import { ref, computed, onMounted, nextTick } from 'vue'
-import { useRouter } from 'vue-router'
-import { useApi } from '../composables/useApi'
-import { useAuthStore } from '../stores/authStore'
+	import { ref, computed, onMounted, nextTick } from 'vue'
+	import { useRouter } from 'vue-router'
+	import { useApi } from '../composables/useApi'
+	import { useAuthStore } from '../stores/authStore'
+	import { ErrorResponse } from '../utils/helpers'
 
-const router = useRouter()
-const auth = useAuthStore()
-const { get, patch } = useApi()
+	const ENDPOINT_VISITANTES = '/api/admin/visitantes'
+	const router = useRouter()
+	const auth = useAuthStore()
+	const { get, patch } = useApi()
+	const vistasSistema = [
+	    { name: 'dashboard', label: 'Dashboard', icon: 'fa-solid fa-gauge-high' },
+	    { name: 'registros', label: 'Usuarios Registrados', icon: 'fa-solid fa-users' },
+	    { name: 'lideres', label: 'Líderes', icon: 'fa-solid fa-user-tie' },
+	]
+	const registros = ref([])
+	const cargando = ref(false)
+	const errorCarga = ref('')
+	const filtroBusqueda = ref('')
+	const filtroLider = ref('')
+	const actualizandoId = ref(null)
 
-const vistasSistema = [
-    { name: 'dashboard', label: 'Dashboard', icon: 'fa-solid fa-gauge-high' },
-    { name: 'registros', label: 'Usuarios Registrados', icon: 'fa-solid fa-users' },
-    { name: 'lideres', label: 'Líderes', icon: 'fa-solid fa-user-tie' },
-]
+	const extraerListaVisitantes = (payload) =>
+	{
+	  	if(Array.isArray(payload))
+			return payload
+	  	if(Array.isArray(payload?.visitantes))
+			return payload.visitantes
+	  	if(Array.isArray(payload?.data))
+			return payload.data
+	  	if(Array.isArray(payload?.data?.visitantes))
+			return payload.data.visitantes
+	  	return []
+	}
 
-const registros = ref([])
-const cargando = ref(false)
-const errorCarga = ref('')
-const filtroBusqueda = ref('')
-const filtroLider = ref('')
-const actualizandoId = ref(null)
+	const getStartDOM = async () =>
+	{
+	  	cargando.value = true
+	  	errorCarga.value = ''
 
-// Ajusta esta ruta a tu endpoint real en Laravel (ej. '/api/registros' o '/api/admin/registros')
-const ENDPOINT_REGISTROS = '/api/registros'
-
-const extraerListaRegistros = (payload) => {
-  	if (Array.isArray(payload)) return payload
-  	if (Array.isArray(payload?.registros)) return payload.registros
-  	if (Array.isArray(payload?.data)) return payload.data
-  	if (Array.isArray(payload?.data?.registros)) return payload.data.registros
-  	return []
-}
-
-const cargarRegistros = async () => {
-  	cargando.value = true
-  	errorCarga.value = ''
-
-  	try {
-  	  	const res = await get(ENDPOINT_REGISTROS)
-		
-  	  	if(!res.status)
+	  	try
 		{
-  	  	  	if(res.number_status === 401)
+	  	  	const response = await get(ENDPOINT_VISITANTES)		
+			if(response.status)
 			{
-  	  	  	  	auth.clearAuth()
-  	  	  	  	router.push({ name: 'login' })
-  	  	  	  	return
-  	  	  	}
-  	  	  	errorCarga.value = res.message || 'No se pudieron cargar los registros desde el servidor.'
-  	  	  	return
-  	  	}
-	  
-  	  	registros.value = extraerListaRegistros(res.data)
-  	}
-	finally
-	{
-  	  	await nextTick()
-  	  	cargando.value = false
-  	}
-}
-
-const nombreLider = (reg) =>
-{
-  	if(reg.lider === 'Otro' && reg.otro_lider)
-	{
-  	  	return reg.otro_lider
-  	}
-  	return reg.lider || reg.operadora || '—'
-}
-
-const lideresDisponibles = computed(() => {
-  	const set = new Set()
-  	registros.value.forEach((reg) => {
-  	  	const lider = nombreLider(reg)
-  	  	if (lider && lider !== '—') set.add(lider)
-  	})
-  	return Array.from(set).sort((a, b) => a.localeCompare(b))
-})
-
-const registrosFiltrados = computed(() =>
-{
-  	const texto = filtroBusqueda.value.trim().toLowerCase()
-
-  	return registros.value.filter((reg) => {
-    	const nombre = (reg.nombre || reg.name || '').toLowerCase()
-    	const whatsapp = String(reg.whatsapp || reg.telefono || '').toLowerCase()
-    	const lider = nombreLider(reg).toLowerCase()
-
-    	const coincideTexto =
-    	  !texto ||
-    	  nombre.includes(texto) ||
-    	  whatsapp.includes(texto) ||
-    	  lider.includes(texto)
-
-    	const coincideLider =
-    	  !filtroLider.value || nombreLider(reg) === filtroLider.value
-
-    	return coincideTexto && coincideLider
-  	})
-})
-
-const totalAsistieron = computed(() =>
-  	registros.value.filter((reg) => Boolean(reg.asistio)).length
-)
-
-const limpiarWhatsapp = (tel) => String(tel || '').replace(/\D/g, '')
-
-const alternarAsistencia = async (reg) => {
-  	const estadoAnterior = Boolean(reg.asistio)
-  	const nuevoEstado = !estadoAnterior
-
-  	actualizandoId.value = reg.id
-  	reg.asistio = nuevoEstado
-
-  	try
-	{
-  	  	const res = await patch(`${ENDPOINT_REGISTROS}/${reg.id}/asistencia`, {
-  	  	  	asistio: nuevoEstado,
-  	  	})
-
-  	  	if(!res.status)
+	  	  		registros.value = extraerListaVisitantes(response.data)
+			}
+			else
+			{
+	  			errorCarga.value = response.message || 'No se pudieron cargar los registros desde el servidor.'
+				ErrorResponse(response)
+			}
+	  	}
+		finally
 		{
-  	  	  	if(res.number_status === 401)
-			{
-  	  	  	  	auth.clearAuth()
-  	  	  	  	router.push({ name: 'login' })
-  	  	  	  	return
-  	  	  	}
-  	  	  	reg.asistio = estadoAnterior
-  	  	}
-  	}
-	finally
+	  	  	await nextTick()
+	  	  	cargando.value = false
+	  	}
+	}
+
+	const nombreLider = (item) =>
 	{
-  	  actualizandoId.value = null
-  	}
-}
+	  	if(item.agent.toLowerCase() === 'otro' && item.agent_name)
+		{
+	  	  	return item.agent_name
+	  	}
+	  	return item.agent || '—'
+	}
 
-const cerrarSesion = async () => {
-  	await auth.logout()
-  	router.push({ name: 'login' })
-}
+	const lideresDisponibles = computed(() =>
+	{
+	  	const set = new Set()
+	  	registros.value.forEach((item) =>
+		{
+	  	  	const lider = nombreLider(item)
+	  	  	if(lider && lider !== '—')
+				set.add(lider)
+	  	})
+	  	return Array.from(set).sort((a, b) => a.localeCompare(b))
+	})
 
-onMounted(() => {
-  	cargarRegistros()
-})
+	const registrosFiltrados = computed(() =>
+	{
+	  	const texto = filtroBusqueda.value.trim().toLowerCase()
+
+	  	return registros.value.filter((item) =>
+		{
+	    	const nombre = item.name.toLowerCase()
+	    	const whatsapp = String(item.phone_number).toLowerCase()
+	    	const lider = nombreLider(item).toLowerCase()
+
+	    	const coincideTexto = !texto || nombre.includes(texto) || whatsapp.includes(texto) || lider.includes(texto)
+	    	const coincideLider = !filtroLider.value || nombreLider(item) === filtroLider.value
+	    	return coincideTexto && coincideLider
+	  	})
+	})
+
+	const totalAsistieron = computed(() => registros.value.filter((item) => Boolean(item.assist_confirmation)).length)
+	const limpiarWhatsapp = (tel) => String(tel || '').replace(/\D/g, '')
+
+	const alternarAsistencia = async (item) =>
+	{
+	  	const estadoAnterior = Boolean(item.assist_confirmation)
+	  	const nuevoEstado = !estadoAnterior
+
+	  	actualizandoId.value = item.id
+	  	item.assist_confirmation = nuevoEstado
+
+	  	try
+		{
+	  	  	const res = await patch(`${ENDPOINT_VISITANTES}/${item.id}/asistencia`, {
+	  	  	  	assist_confirmation: nuevoEstado,
+	  	  	})
+
+	  	  	if(!res.status)
+			{
+	  	  	  	if(res.number_status === 401)
+				{
+	  	  	  	  	auth.clearAuth()
+	  	  	  	  	router.push({ name: 'login' })
+	  	  	  	  	return
+	  	  	  	}
+	  	  	  	item.assist_confirmation = estadoAnterior
+	  	  	}
+	  	}
+		finally
+		{
+	  	  	actualizandoId.value = null
+	  	}
+	}
+
+	const cerrarSesion = async () => {
+	  	await auth.logout()
+	  	router.push({ name: 'login' })
+	}
+
+	/**MODAL DE CONFIRMACION */
+	const registroConfirmar = ref(null)
+	const errorAsistencia = ref('')
+
+	const solicitarConfirmacionAsistencia = (reg) =>
+	{
+	  	errorAsistencia.value = ''
+	  	registroConfirmar.value = reg
+	}
+
+	const cerrarModalAsistencia = () =>
+	{
+	  	if(actualizandoId.value)
+			return
+
+	  	registroConfirmar.value = null
+	  	errorAsistencia.value = ''
+	}
+
+	const confirmarCambioAsistencia = async () =>
+	{
+	  	const reg = registroConfirmar.value
+	  	if(!reg)
+			return
+
+	  	const nuevoEstado = !Boolean(reg.assist_confirmation)
+	  	actualizandoId.value = reg.id
+	  	errorAsistencia.value = ''
+
+	  	try
+		{
+	  	  	const res = await patch(`${ENDPOINT_REGISTROS}/${reg.id}/asistencia`, {
+	  	  	  	assist_confirmation: nuevoEstado,
+	  	  	})
+
+	  	  	if(!res.status)
+			{
+	  	  	  	if(res.number_status === 401)
+				{
+	  	  	  	  	auth.clearAuth()
+	  	  	  	  	router.push({ name: 'login' })
+	  	  	  	  	return
+	  	  	  	}
+	  	  	  	errorAsistencia.value =
+	  	  	  	res.message || 'No se pudo actualizar la asistencia. Intenta de nuevo.'
+	  	  	  	return
+	  	  	}
+
+	  	  	reg.asistio = nuevoEstado
+	  	  	registroConfirmar.value = null
+	  	}
+		finally
+		{
+	  	  	actualizandoId.value = null
+	  	}
+	}
+	/** FIN MODAL DE CONFIRMACION */
+
+	onMounted(async () => {
+	  	await getStartDOM()
+	})
+
 </script>
 
 <template>
   	<div class="min-vh-100 bg-light">
-  	  <!-- BARRA SUPERIOR CON MENÚ DESPLEGABLE -->
+		<div v-if="registroConfirmar" class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" style="background-color: rgba(10, 25, 47, 0.65);" @click.self="cerrarModalAsistencia">
+    	  	<div class="modal-dialog modal-dialog-centered">
+    	  	  	<div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+    	  	  	  	<div class="modal-header bg-navy text-white border-0 py-3">
+    	  	  	  	  	<h5 class="modal-title fw-bold d-flex align-items-center gap-2 fs-6">
+    	  	  	  	    	<i class="fa-solid text-gold" :class="registroConfirmar.assist_confirmation ? 'fa-rotate-left' : 'fa-user-check'"/>
+    	  	  	  	    	<span> {{ registroConfirmar.assist_confirmation? 'Revertir Asistencia' : 'Confirmar Asistencia' }} </span>
+    	  	  	  	  	</h5>
+    	  	  	  	  	<button type="button" class="btn-close btn-close-white" aria-label="Cerrar" :disabled="Boolean(actualizandoId)" @click="cerrarModalAsistencia"/>
+    	  	  	  	</div>
+				  
+    	  	  	  	<div class="modal-body p-4">
+    	  	  	  	  	<p class="mb-3 text-muted small"> {{ registroConfirmar.assist_confirmation ? '¿Deseas regresar a estado Pendiente al siguiente usuario?' : '¿Confirmas que el siguiente usuario asistió al evento?' }}</p>
+					
+    	  	  	  	  	<div class="bg-light rounded-3 p-3 border">
+    	  	  	  	  	  	<div class="fw-bold text-navy fs-6">
+    	  	  	  	  	  	  	{{ registroConfirmar.name }}
+    	  	  	  	  	  	</div>
+    	  	  	  	  	  	<div class="small text-muted mt-1">
+    	  	  	  	  	  	  	<i class="fa-brands fa-whatsapp text-success me-1"></i>
+    	  	  	  	  	  	  	{{ registroConfirmar.phone_number }}
+    	  	  	  	  	  	</div>
+    	  	  	  	  	  	<div class="small text-muted mt-1">
+    	  	  	  	  	  	  	<i class="fa-solid fa-user-tie text-gold-dark me-1"></i>
+    	  	  	  	  	  	  	Invitado por:
+    	  	  	  	  	  	  	<strong class="text-dark">{{ registroConfirmar.agent }}</strong>
+    	  	  	  	  	  	</div>
+    	  	  	  	  	</div>
+					  
+    	  	  	  	  	<div v-if="errorAsistencia" class="alert alert-danger py-2 px-3 small mt-3 mb-0">
+    	  	  	  	  	  	<i class="fa-solid fa-circle-exclamation me-1"/>
+							{{ errorAsistencia }}
+    	  	  	  	  	</div>
+    	  	  	  	</div>
+				  
+    	  	  	  	<div class="modal-footer border-0 bg-light px-4 py-3">
+    	  	  	  	  	<button type="button" class="btn btn-sm btn-outline-secondary fw-semibold" :disabled="Boolean(actualizandoId)" @click="cerrarModalAsistencia">
+    	  	  	  	  	  	Cancelar
+    	  	  	  	  	</button>
+    	  	  	  	  	<button type="button" class="btn btn-sm fw-semibold" :class="registroConfirmar.assist_confirmation ? 'btn-warning' : 'btn-success'" :disabled="Boolean(actualizandoId)" @click="confirmarCambioAsistencia">
+    	  	  	  	  	  	<span v-if="actualizandoId">
+    	  	  	  	  	  	  	<span class="spinner-border spinner-border-sm me-1"/>
+    	  	  	  	  	  	  	Guardando...
+    	  	  	  	  	  	</span>
+    	  	  	  	  	  	<span v-else>
+    	  	  	  	  	  	  	<i class="fa-solid me-1" :class="registroConfirmar.assist_confirmation ? 'fa-rotate-left' : 'fa-check'"/>
+    	  	  	  	  	  	  	{{ registroConfirmar.assist_confirmation ? 'Sí, marcar Pendiente' : 'Sí, confirmar asistencia' }}
+    	  	  	  	  	  	</span>
+    	  	  	  	  	</button>
+    	  	  	  	</div>
+    	  	  	</div>
+    	  	</div>
+    	</div>
+
+  	  	<!-- BARRA SUPERIOR CON MENÚ DESPLEGABLE -->
   	  	<nav class="navbar navbar-dark bg-navy py-3 border-bottom border-light border-opacity-10">
   	  	  	<div class="container">
 				<div class="d-flex flex-wrap align-items-center gap-3">
-					<router-link
-						:to="{ name: 'dashboard' }"
-						class="navbar-brand d-flex align-items-center gap-2 fw-bold mb-0 me-0"
-					>
+					<router-link :to="{ name: 'dashboard' }" class="navbar-brand d-flex align-items-center gap-2 fw-bold mb-0 me-0">
 						<i class="fa-solid fa-anchor text-gold fs-4"></i>
 						<span>
 							PANEL ADMIN
@@ -167,17 +271,10 @@ onMounted(() => {
 				
 					<!-- MENÚ DESPLEGABLE DE VISTAS -->
 					<div class="dropdown">
-						<button
-							id="dropdownRegistros"
-							class="btn btn-sm btn-gold dropdown-toggle fw-semibold d-flex align-items-center gap-2"
-							type="button"
-							data-bs-toggle="dropdown"
-							aria-expanded="false"
-						>
-						<i class="fa-solid fa-users"></i>
-						<span>Usuarios Registrados</span>
+						<button id="dropdownRegistros" class="btn btn-sm btn-gold dropdown-toggle fw-semibold d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+							<i class="fa-solid fa-users"></i>
+							<span>Usuarios Registrados</span>
 						</button>
-					
 						<ul class="dropdown-menu shadow border-0 rounded-3 mt-2" aria-labelledby="dropdownRegistros" style="min-width: 230px; max-height: 70vh; overflow-y: auto;">
 							<li>
 								<h6 class="dropdown-header text-uppercase small fw-bold text-muted">
@@ -195,7 +292,7 @@ onMounted(() => {
 				</div>
 			
 				<div class="d-flex gap-2">
-					<button type="button" class="btn btn-sm btn-outline-light" :disabled="cargando" @click="cargarRegistros">
+					<button type="button" class="btn btn-sm btn-outline-light" :disabled="cargando" @click="getStartDOM">
 						<i class="fa-solid fa-rotate-right me-1" :class="{ 'fa-spin': cargando }"></i>
 						Actualizar
 					</button>
@@ -207,7 +304,7 @@ onMounted(() => {
   	  	</nav>
 	  
   	  	<div class="container py-4">
-  	  	  <!-- CONTADORES RÁPIDOS -->
+  	  	  	<!-- CONTADORES RÁPIDOS -->
   	  	  	<div class="row g-3 mb-4">
   	  	  	  	<div class="col-6 col-md-4">
   	  	  	  	  	<div class="card border-0 shadow-sm rounded-3 p-3">
@@ -262,7 +359,7 @@ onMounted(() => {
 						<span class="small">
 							<i class="fa-solid fa-circle-exclamation me-1"></i> {{ errorCarga }}
 						</span>
-						<button type="button" class="btn btn-sm btn-outline-danger" @click="cargarRegistros"> Reintentar </button>
+						<button type="button" class="btn btn-sm btn-outline-danger" @click="getStartDOM"> Reintentar </button>
 					</div>
 				
 					<!-- TABLA DE REGISTROS -->
@@ -279,65 +376,54 @@ onMounted(() => {
 								</tr>
 							</thead>
 							<tbody>
-								<tr v-for="(reg, index) in registrosFiltrados" :key="reg.id ?? index">
-									<td class="text-muted small">{{ index + 1 }}</td>
+								<tr v-for="(item, i) in registrosFiltrados" :key="i">
+									<td class="text-muted small">{{ i + 1 }}</td>
 									<td>
-										<div class="fw-semibold text-navy">{{ reg.nombre || reg.name }}</div>
-										<small v-if="reg.created_at || reg.creado_en" class="text-muted">
-											{{ reg.created_at || reg.creado_en }}
+										<div class="fw-semibold text-navy">{{ item.nombre || item.name }}</div>
+										<small v-if="item.created_at || item.creado_en" class="text-muted">
+											{{ item.created_at || item.creado_en }}
 										</small>
 									</td>
 									<td>
-										<a
-											v-if="reg.whatsapp || reg.telefono"
-											:href="`https://wa.me/${limpiarWhatsapp(reg.whatsapp || reg.telefono)}`"
+										<a v-if="item.phone_number"
+											:href="`https://wa.me/${limpiarWhatsapp(item.whatsapp)}`"
 											target="_blank"
 											rel="noopener"
 											class="text-decoration-none small fw-medium"
 										>
-											<i class="fa-brands fa-whatsapp text-success me-1"></i>
-											{{ reg.whatsapp || reg.telefono }}
+											<i class="fa-brands fa-whatsapp text-success me-1"/>
+											{{ item.phone_number }}
 										</a>
 										<span v-else class="text-muted small">—</span>
 									</td>
 									<td class="small">
-										<span>{{ nombreLider(reg) }}</span>
+										<span>{{ item.agent }}</span>
 										<span
-											v-if="reg.lider === 'Otro' && reg.otro_lider"
+											v-if="item.agent === 'Otro' && item.agent_name"
 											class="badge bg-secondary-subtle text-dark ms-1"
 										>
-											Otro
+											{{item.agent_name}}
 										</span>
 									</td>
 									<td>
-										<div
-											v-if="Array.isArray(reg.intereses || reg.preferencias) && (reg.intereses || reg.preferencias).length"
-											class="d-flex flex-wrap gap-1"
-										>
-											<span
-											v-for="(item, idx) in (reg.intereses || reg.preferencias)"
-											:key="idx"
-											class="badge bg-navy-soft text-navy fw-normal text-wrap text-start"
-											>
-											{{ typeof item === 'object' ? (item.name || item.nombre) : item }}
+										<div v-if="Array.isArray(item.ship_values) && (item.ship_values).length" class="d-flex flex-wrap gap-1">
+											<span v-for="(ship, j) in (item.ship_values)" :key="j" class="badge bg-navy-soft text-navy fw-normal text-wrap text-start">
+												{{ ship }}
 											</span>
 										</div>
 										<span v-else class="text-muted small">—</span>
 									</td>
 									<td class="text-center">
-										<button
-											type="button"
-											class="btn btn-sm fw-semibold"
-											:class="reg.asistio ? 'btn-success' : 'btn-outline-secondary'"
-											:disabled="actualizandoId === reg.id"
-											@click="alternarAsistencia(reg)"
-										>
-											<i
-											class="fa-solid me-1"
-											:class="reg.asistio ? 'fa-check' : 'fa-user-clock'"
-											></i>
-											{{ reg.asistio ? 'Asistió' : 'Pendiente' }}
-										</button>
+									  	<button
+									  	  	type="button"
+									  	  	class="btn btn-sm fw-semibold"
+									  	  	:class="item.assist_confirmation ? 'btn-success' : 'btn-outline-secondary'"
+									  	  	:disabled="actualizandoId === item.id"
+									  	  	@click="solicitarConfirmacionAsistencia(item)"
+									  	>
+									  	  	<i class="fa-solid me-1" :class="item.assist_confirmation ? 'fa-check' : 'fa-user-clock'" />
+									  	  		{{ item.assist_confirmation ? 'Asistió' : 'Pendiente' }}
+									  	</button>
 									</td>
 								</tr>
 
