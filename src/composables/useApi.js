@@ -37,9 +37,14 @@ axiosInstance.interceptors.request.use(
 
 function extractErrorMessage(errorData, fallback)
 {
-    if(!errorData) return fallback
-    if(typeof errorData === 'string') return errorData
-    if(errorData.message) return errorData.message
+    if(!errorData)
+        return fallback
+
+    if(typeof errorData === 'string')
+        return errorData
+
+    if(errorData.message)
+        return errorData.message
 
     if(errorData.errors && typeof errorData.errors === 'object')
     {

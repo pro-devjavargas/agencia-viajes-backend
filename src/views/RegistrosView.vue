@@ -1,11 +1,17 @@
 <script setup>
-	import { ref, computed, onMounted, nextTick } from 'vue'
+	const ENDPOINT_VISITANTES = import.meta.env.VITE_ENDPOINT_VISITANTES
+	import { ref, computed, onMounted, nextTick, onUnmounted, onBeforeUnmount } from 'vue'
 	import { useRouter } from 'vue-router'
 	import { useApi } from '../composables/useApi'
 	import { useAuthStore } from '../stores/authStore'
 	import { ErrorResponse } from '../utils/helpers'
+	import { getStoredToken } from '../composables/useApi'
+	import { createEchoClient } from '../services/echo'
+	import { useNotify } from '../composables/useNotify'
 
-	const ENDPOINT_VISITANTES = '/api/admin/visitantes'
+	const registrosRecientesIds = ref(new Set())
+	const timersResaltado = new Map()
+	const notify = useNotify()
 	const router = useRouter()
 	const auth = useAuthStore()
 	const { get, patch } = useApi()
@@ -20,6 +26,34 @@
 	const filtroBusqueda = ref('')
 	const filtroLider = ref('')
 	const actualizandoId = ref(null)
+
+	const esRegistroReciente = (item) =>
+	{
+		const key = item?.id
+	  	return key !== undefined && key !== null && registrosRecientesIds.value.has(key)
+	}
+	
+	const marcarRegistroReciente = (item) =>
+	{
+  		const key = item?.id
+  		if(key === undefined || key === null)
+			return
+
+  		if(timersResaltado.has(key))
+  		  	clearTimeout(timersResaltado.get(key))
+
+  		const nextSet = new Set(registrosRecientesIds.value)
+  		nextSet.add(key)
+  		registrosRecientesIds.value = nextSet
+
+  		const timer = setTimeout(() => {
+  		  	const updatedSet = new Set(registrosRecientesIds.value)
+  		  	updatedSet.delete(key)
+  		  	registrosRecientesIds.value = updatedSet
+  		  	timersResaltado.delete(key)
+  		}, 10000)
+  		timersResaltado.set(key, timer)
+	}
 
 	const extraerListaVisitantes = (payload) =>
 	{
@@ -193,8 +227,66 @@
 	}
 	/** FIN MODAL DE CONFIRMACION */
 
-	onMounted(async () => {
+
+
+
+	let echoClient = null
+	const manejarNuevoVisitante = (nuevoVisitante) =>
+	{
+	  	if(!nuevoVisitante)
+			return
+
+	  	const key = nuevoVisitante.id
+	  	const index = registros.value.findIndex(
+	  	  	(item) => (item.id) === key
+	  	)
+
+	  	if(index !== -1)
+	  	  	registros.value[index] = { ...registros.value[index], ...nuevoVisitante }
+		else
+	  	  	registros.value.unshift(nuevoVisitante)
+
+	  	marcarRegistroReciente(nuevoVisitante)
+		notify.success('Un nuevo visitante se ha registrado')
+	}
+
+	onMounted(async () =>
+	{
 	  	await getStartDOM()
+
+		const token = getStoredToken()
+  		if(!token)
+			return
+
+  		echoClient = createEchoClient(token)
+  		echoClient.private('visitors.admin').listen('.visitor.registered', (payload) => {
+  		  	const visitor = payload?.visitor ?? payload
+  		  	manejarNuevoVisitante(visitor)
+  		})
+	})
+
+	onUnmounted(() =>
+	{
+	  	if(!echoClient)
+			return
+		
+	  	try
+		{
+	  	  	const state = echoClient.connector?.pusher?.connection?.state
+	  	  	if(state === 'connected')
+	  	  	  	echoClient.leave('visitors.admin')
+	  	  	echoClient.disconnect()
+	  	}
+		catch(_){}
+		finally
+		{
+	  	  	echoClient = null
+	  	}
+	})
+
+	onBeforeUnmount(() => {
+	  	timersResaltado.forEach((timer) => clearTimeout(timer))
+	  	timersResaltado.clear()
 	})
 
 </script>
@@ -376,7 +468,7 @@
 								</tr>
 							</thead>
 							<tbody>
-								<tr v-for="(item, i) in registrosFiltrados" :key="i">
+								<tr v-for="(item, i) in registrosFiltrados" :key="i" class="fila-registro" :class="{'fila-nuevo-resaltada': esRegistroReciente(item)}">
 									<td class="text-muted small">{{ i + 1 }}</td>
 									<td>
 										<div class="fw-semibold text-navy">{{ item.nombre || item.name }}</div>

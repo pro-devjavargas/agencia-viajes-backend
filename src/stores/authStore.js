@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { useApi, getStoredToken, setStoredToken } from '../composables/useApi'
-
 const USER_KEY = 'incruises_admin_user'
 
 export const useAuthStore = defineStore('auth', () =>
@@ -49,20 +48,19 @@ export const useAuthStore = defineStore('auth', () =>
 
         try
         {
-            const res = await post('/api/login', {
+            let request = {
                 email: (email || '').trim(),
                 password,
-            })
-
-            const accessToken = res.data?.access_token
-
-            if(res.status && accessToken)
+            }
+            const responsee = await post('/login', request)
+            const accessToken = responsee.data?.access_token
+            if(responsee.status && accessToken)
             {
-                saveSession(accessToken, res.data?.user || null)
+                saveSession(accessToken, responsee.data?.user || null)
                 return true
             }
 
-            error.value = res.message || 'Credenciales inválidas. Verifica tu correo y contraseña.'
+            error.value = responsee.message || 'Credenciales inválidas. Verifica tu correo y contraseña.'
             return false
         }
         finally
@@ -76,8 +74,7 @@ export const useAuthStore = defineStore('auth', () =>
         loading.value = true
         try
         {
-          // Si tu backend tiene ruta /api/logout protegida, puedes descomentarla:
-          // await post('/api/logout')
+            await post('/admin/logout')
         }
         finally
         {

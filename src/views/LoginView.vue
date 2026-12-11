@@ -40,9 +40,6 @@
                         ACCESO AL SISTEMA
                     </span>
                     <h4 class="fw-bold text-navy mb-1">Iniciar Sesión</h4>
-                    <!-- <p class="text-muted small mb-0">
-                        Prueba: <code>admin@demo.com</code> / <code>123456</code>
-                    </p> -->
                 </div>
               
                 <div v-if="auth.error" class="alert alert-danger py-2 small text-center">
@@ -58,15 +55,7 @@
                             <span class="input-group-text bg-light text-muted">
                                 <i class="fa-regular fa-envelope"></i>
                             </span>
-                            <input
-                                id="login_email"
-                                v-model.trim="email"
-                                type="email"
-                                class="form-control"
-                                placeholder="admin@demo.com"
-                                autocomplete="username"
-                                required
-                            />
+                            <input id="login_email" v-model.trim="email" type="email" class="form-control" placeholder="admin@demo.com" autocomplete="username" required/>
                         </div>
                     </div>
                 
@@ -78,34 +67,14 @@
                             <span class="input-group-text bg-light text-muted">
                                 <i class="fa-solid fa-lock"></i>
                             </span>
-                            <input
-                                id="login_password"
-                                v-model="password"
-                                :type="mostrarPassword ? 'text' : 'password'"
-                                class="form-control"
-                                placeholder="••••••••"
-                                autocomplete="current-password"
-                                required
-                            />
-                            <button
-                                type="button"
-                                class="btn btn-outline-secondary"
-                                :aria-label="mostrarPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
-                                @click="mostrarPassword = !mostrarPassword"
-                            >
-                                <i
-                                    class="fa-regular"
-                                    :class="mostrarPassword ? 'fa-eye-slash' : 'fa-eye'"
-                                />
+                            <input id="login_password" v-model="password" :type="mostrarPassword ? 'text' : 'password'" class="form-control" placeholder="••••••••" autocomplete="current-password" required/>
+                            <button type="button" class="btn btn-outline-secondary" :aria-label="mostrarPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'" @click="mostrarPassword = !mostrarPassword">
+                                <i class="fa-regular" :class="mostrarPassword ? 'fa-eye-slash' : 'fa-eye'"/>
                             </button>
                         </div>
                     </div>
                 
-                    <button
-                        type="submit"
-                        class="btn btn-gold w-100 py-2 fw-bold"
-                        :disabled="auth.loading"
-                    >
+                    <button type="submit" class="btn btn-gold w-100 py-2 fw-bold" :disabled="auth.loading">
                         <span v-if="auth.loading">
                             <span class="spinner-border spinner-border-sm me-2"></span>Validando...
                         </span>

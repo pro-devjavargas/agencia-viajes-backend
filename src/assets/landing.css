@@ -149,3 +149,23 @@ body {
   background-color: var(--navy);
   z-index: 9999;
 }
+
+.fila-registro {
+  --bs-table-bg: transparent;
+  transition: background-color 1.2s ease, box-shadow 1.2s ease;
+}
+
+.fila-registro.fila-nuevo-resaltada {
+  --bs-table-bg: rgba(25, 135, 84, 0.22);
+  box-shadow: inset 4px 0 0 #198754;
+  transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.fila-registro.fila-nuevo-resaltada td {
+  background-color: rgba(25, 135, 84, 0.22) !important;
+  transition: background-color 1.2s ease;
+}
+
+.fila-registro:not(.fila-nuevo-resaltada) td {
+  transition: background-color 1.2s ease;
+}
