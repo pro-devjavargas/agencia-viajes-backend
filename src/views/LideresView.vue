@@ -1,115 +1,116 @@
 <script setup>
-import { ref, computed, onMounted, nextTick } from 'vue'
-import { useRouter } from 'vue-router'
-import { useApi } from '../composables/useApi'
-import { useAuthStore } from '../stores/authStore'
+	import { ref, computed, onMounted, nextTick } from 'vue'
+	import { useRouter } from 'vue-router'
+	import { useApi } from '../composables/useApi'
+	import { useAuthStore } from '../stores/authStore'
 
-const router = useRouter()
-const auth = useAuthStore()
-const { get } = useApi()
+	const router = useRouter()
+	const auth = useAuthStore()
+	const { get } = useApi()
 
-const vistasSistema = [
-  { name: 'dashboard', label: 'Dashboard', icon: 'fa-solid fa-gauge-high' },
-  { name: 'registros', label: 'Usuarios Registrados', icon: 'fa-solid fa-users' },
-  { name: 'lideres', label: 'Líderes', icon: 'fa-solid fa-user-tie' },
-]
+	const vistasSistema = [
+	  	{ name: 'dashboard', label: 'Dashboard', icon: 'fa-solid fa-gauge-high' },
+	  	{ name: 'registros', label: 'Usuarios Registrados', icon: 'fa-solid fa-users' },
+	  	{ name: 'lideres', label: 'Líderes', icon: 'fa-solid fa-user-tie' },
+	]
 
-const registros = ref([])
-const cargando = ref(false)
-const errorCarga = ref('')
-const filtroBusqueda = ref('')
+	const registros = ref([])
+	const cargando = ref(false)
+	const errorCarga = ref('')
+	const filtroBusqueda = ref('')
 
-// Ajusta esta ruta si tienes un endpoint específico como '/api/lideres'
-const ENDPOINT_REGISTROS = '/api/registros'
+	// Ajusta esta ruta si tienes un endpoint específico como '/api/lideres'
+	const ENDPOINT_REGISTROS = '/api/registros'
 
-const extraerLista = (payload) => {
-  if (Array.isArray(payload)) return payload
-  if (Array.isArray(payload?.registros)) return payload.registros
-  if (Array.isArray(payload?.lideres)) return payload.lideres
-  if (Array.isArray(payload?.data)) return payload.data
-  return []
-}
+	const extraerLista = (payload) => {
+	  if(Array.isArray(payload)) return payload
+	  if(Array.isArray(payload?.registros)) return payload.registros
+	  if(Array.isArray(payload?.lideres)) return payload.lideres
+	  if(Array.isArray(payload?.data)) return payload.data
+	  return []
+	}
 
-const cargarLideres = async () => {
-  cargando.value = true
-  errorCarga.value = ''
+	const cargarLideres = async () => {
+	  	cargando.value = true
+	  	errorCarga.value = ''
+		
+	  	try {
+	  	  	const res = await get(ENDPOINT_REGISTROS)
+			
+	  	  	if(!res.status)
+			{
+	  	  	  	if(res.number_status === 401)
+				{
+	  	  	  	  	auth.clearAuth()
+	  	  	  	  	router.push({ name: 'login' })
+	  	  	  	  	return
+	  	  	  	}
+	  	  	  	errorCarga.value =
+	  	  	  	  	res.message || 'No se pudo cargar la información de líderes.'
+	  	  	  	return
+	  	  	}
+	  	  	registros.value = extraerLista(res.data)
+	  	}
+		finally
+		{
+	  	  	await nextTick()
+	  	  	cargando.value = false
+	  	}
+	}
 
-  try {
-    const res = await get(ENDPOINT_REGISTROS)
+	const listaLideres = computed(() =>
+	{
+	  	const mapa = new Map()
 
-    if (!res.status) {
-      if (res.number_status === 401) {
-        auth.clearAuth()
-        router.push({ name: 'login' })
-        return
-      }
-      errorCarga.value =
-        res.message || 'No se pudo cargar la información de líderes.'
-      return
-    }
+	  	registros.value.forEach((reg) =>
+		{
+	  	  	const esOtro = reg.lider === 'Otro' && Boolean(reg.otro_lider)
+	  	  	const nombre = esOtro ? reg.otro_lider.trim() : (reg.lider || reg.operadora || reg.name || 'Sin líder').trim()
+			
+	  	  	if(!mapa.has(nombre))
+			{
+	  	  	  	mapa.set(nombre, {
+	  	  	  	  	nombre,
+	  	  	  	  	esOtro,
+	  	  	  	  	totalInvitados: 0,
+	  	  	  	  	totalAsistieron: 0,
+	  	  	  	})
+	  	  	}
+		  
+	  	  	const item = mapa.get(nombre)
+	  	  	item.totalInvitados += 1
+	  	  	if(Boolean(reg.asistio))
+			{
+	  	  	  	item.totalAsistieron += 1
+	  	  	}
+	  })
 
-    registros.value = extraerLista(res.data)
-  } finally {
-    await nextTick()
-    cargando.value = false
-  }
-}
+  	const texto = filtroBusqueda.value.trim().toLowerCase()
 
-const listaLideres = computed(() => {
-  const mapa = new Map()
+  	return Array.from(mapa.values()).map((item) => ({
+			...item,
+			porcentajeAsistencia: item.totalInvitados > 0 ? Math.round((item.totalAsistieron / item.totalInvitados) * 100) : 0,
+  	  	}))
+  	  	.filter((item) => !texto || item.nombre.toLowerCase().includes(texto))
+  	  	.sort((a, b) => b.totalInvitados - a.totalInvitados)
+	})
 
-  registros.value.forEach((reg) => {
-    const esOtro = reg.lider === 'Otro' && Boolean(reg.otro_lider)
-    const nombre = esOtro
-      ? reg.otro_lider.trim()
-      : (reg.lider || reg.operadora || reg.name || 'Sin líder').trim()
+	const totalInvitadosGlobal = computed(() =>
+	  	listaLideres.value.reduce((acc, item) => acc + item.totalInvitados, 0)
+	)
 
-    if (!mapa.has(nombre)) {
-      mapa.set(nombre, {
-        nombre,
-        esOtro,
-        totalInvitados: 0,
-        totalAsistieron: 0,
-      })
-    }
+	const totalAsistieronGlobal = computed(() =>
+	  	listaLideres.value.reduce((acc, item) => acc + item.totalAsistieron, 0)
+	)
 
-    const item = mapa.get(nombre)
-    item.totalInvitados += 1
-    if (Boolean(reg.asistio)) {
-      item.totalAsistieron += 1
-    }
-  })
+	const cerrarSesion = async () => {
+	  	await auth.logout()
+	  	router.push({ name: 'login' })
+	}
 
-  const texto = filtroBusqueda.value.trim().toLowerCase()
-
-  return Array.from(mapa.values())
-    .map((item) => ({
-      ...item,
-      porcentajeAsistencia:
-        item.totalInvitados > 0
-          ? Math.round((item.totalAsistieron / item.totalInvitados) * 100)
-          : 0,
-    }))
-    .filter((item) => !texto || item.nombre.toLowerCase().includes(texto))
-    .sort((a, b) => b.totalInvitados - a.totalInvitados)
-})
-
-const totalInvitadosGlobal = computed(() =>
-  listaLideres.value.reduce((acc, item) => acc + item.totalInvitados, 0)
-)
-
-const totalAsistieronGlobal = computed(() =>
-  listaLideres.value.reduce((acc, item) => acc + item.totalAsistieron, 0)
-)
-
-const cerrarSesion = async () => {
-  await auth.logout()
-  router.push({ name: 'login' })
-}
-
-onMounted(() => {
-  cargarLideres()
-})
+	onMounted(async () => {
+	  	await cargarLideres()
+	})
 </script>
 
 <template>

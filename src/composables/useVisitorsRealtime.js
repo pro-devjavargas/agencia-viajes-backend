@@ -2,7 +2,7 @@ import { onMounted, onUnmounted } from 'vue'
 import { createEchoClient } from '../services/echo'
 import { getStoredToken } from './useApi'
 
-export function useVisitorsRealtime({ onNewVisitor, onNotify })
+export function useVisitorsRealtime({onNewVisitor, onNotify})
 {
     let echoInstance = null
 

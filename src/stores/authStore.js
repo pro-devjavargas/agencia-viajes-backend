@@ -52,15 +52,15 @@ export const useAuthStore = defineStore('auth', () =>
                 email: (email || '').trim(),
                 password,
             }
-            const responsee = await post('/login', request)
-            const accessToken = responsee.data?.access_token
-            if(responsee.status && accessToken)
+            const response = await post('/login', request)
+            const accessToken = response.data?.access_token
+            if(response.status && accessToken)
             {
-                saveSession(accessToken, responsee.data?.user || null)
+                saveSession(accessToken, response.data?.user || null)
                 return true
             }
 
-            error.value = responsee.message || 'Credenciales inválidas. Verifica tu correo y contraseña.'
+            error.value = response.message || 'Credenciales inválidas. Verifica tu correo y contraseña.'
             return false
         }
         finally
