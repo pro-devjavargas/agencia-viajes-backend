@@ -1,4 +1,6 @@
 <script setup>
+	const ENDPOINT_REGISTROS = import.meta.env.VITE_ENDPOINT_VISITANTES
+	import NavBarComponent from '../components/NavBar/NavBarComponent.vue'
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useApi } from '../composables/useApi'
@@ -8,15 +10,15 @@ const router = useRouter()
 const auth = useAuthStore()
 const { get } = useApi()
 
-const vistasSistema = [
-  { name: 'dashboard', label: 'Dashboard', icon: 'fa-solid fa-gauge-high' },
-  { name: 'registros', label: 'Usuarios Registrados', icon: 'fa-solid fa-users' },
-  { name: 'lideres', label: 'Líderes', icon: 'fa-solid fa-user-tie' },
-]
+// const vistasSistema = [
+//   { name: 'dashboard', label: 'Dashboard', icon: 'fa-solid fa-gauge-high' },
+//   { name: 'registros', label: 'Usuarios Registrados', icon: 'fa-solid fa-users' },
+//   { name: 'lideres', label: 'Líderes', icon: 'fa-solid fa-user-tie' },
+// ]
 
 const registros = ref([])
 const cargando = ref(false)
-const ENDPOINT_REGISTROS = '/api/registros'
+// const ENDPOINT_REGISTROS = '/api/registros'
 
 const extraerListaRegistros = (payload) => {
   if (Array.isArray(payload)) return payload
@@ -78,8 +80,13 @@ onMounted(() => {
 
 <template>
   <div class="min-vh-100 bg-light">
+
+	<NavBarComponent
+		:auth="auth"
+		@onRefresh="cargarResumen"
+	/>
     <!-- BARRA SUPERIOR CON MENÚ DESPLEGABLE -->
-    <nav class="navbar navbar-dark bg-navy py-3 border-bottom border-light border-opacity-10">
+    <!-- <nav class="navbar navbar-dark bg-navy py-3 border-bottom border-light border-opacity-10">
       <div class="container">
         <div class="d-flex flex-wrap align-items-center gap-3">
           <router-link
@@ -95,7 +102,6 @@ onMounted(() => {
             </span>
           </router-link>
 
-          <!-- MENÚ DESPLEGABLE DE VISTAS -->
           <div class="dropdown">
             <button
               id="dropdownDashboard"
@@ -151,7 +157,7 @@ onMounted(() => {
           </button>
         </div>
       </div>
-    </nav>
+    </nav> -->
 
     <div class="container py-4">
       <!-- BIENVENIDA -->
@@ -170,8 +176,8 @@ onMounted(() => {
           </div>
 
           <div class="d-flex flex-wrap gap-2">
-            <router-link :to="{ name: 'registros' }" class="btn btn-sm btn-navy text-white fw-semibold">
-              <i class="fa-solid fa-users me-1 text-gold"></i> Ver Registros
+            <router-link :to="{ name: 'usuarios' }" class="btn btn-sm btn-navy text-white fw-semibold">
+              <i class="fa-solid fa-users me-1 text-gold"></i> Ver Usuarios
             </router-link>
             <router-link :to="{ name: 'lideres' }" class="btn btn-sm btn-outline-secondary fw-semibold">
               <i class="fa-solid fa-user-tie me-1"></i> Ver Líderes
@@ -212,8 +218,8 @@ onMounted(() => {
       <div class="card border-0 shadow-sm rounded-4">
         <div class="card-body p-4">
           <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="fw-bold text-navy mb-0">Últimos Registros Recibidos</h5>
-            <router-link :to="{ name: 'registros' }" class="small fw-semibold text-decoration-none">
+            <h5 class="fw-bold text-navy mb-0">Últimos Usuarios Registrados</h5>
+            <router-link :to="{ name: 'usuarios' }" class="small fw-semibold text-decoration-none">
               Ver todos <i class="fa-solid fa-arrow-right ms-1"></i>
             </router-link>
           </div>

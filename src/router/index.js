@@ -16,9 +16,9 @@ const routes = [
         meta: { guestOnly: true },
     },
     {
-        path: '/registros',
-        name: 'registros',
-        component: () => import('../views/RegistrosView.vue'),
+        path: '/usuarios',
+        name: 'usuarios',
+        component: () => import('../views/UsuariosView.vue'),
         meta: { requiresAuth: true },
     },
     {

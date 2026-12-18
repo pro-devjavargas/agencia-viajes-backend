@@ -1,5 +1,6 @@
 <script setup>
 	const ENDPOINT_VISITANTES = import.meta.env.VITE_ENDPOINT_VISITANTES
+	import NavBarComponent from '../components/NavBar/NavBarComponent.vue'
 	import { ref, computed, onMounted, nextTick, onUnmounted, onBeforeUnmount } from 'vue'
 	import { useRouter } from 'vue-router'
 	import { useApi } from '../composables/useApi'
@@ -7,10 +8,11 @@
 	import { ErrorResponse } from '../utils/helpers'
 	import { getStoredToken } from '../composables/useApi'
 	import { createEchoClient } from '../services/echo'
-	import { useNotify } from '../composables/useNotify'
+	import { useNotify, soundEnabled, alternarSonido } from '../composables/useNotify'
 
 	const registrosRecientesIds = ref(new Set())
 	const timersResaltado = new Map()
+	// const alternarSonido = alternarSonido()
 	const notify = useNotify()
 	const router = useRouter()
 	const auth = useAuthStore()
@@ -227,9 +229,6 @@
 	}
 	/** FIN MODAL DE CONFIRMACION */
 
-
-
-
 	let echoClient = null
 	const manejarNuevoVisitante = (nuevoVisitante) =>
 	{
@@ -247,7 +246,7 @@
 	  	  	registros.value.unshift(nuevoVisitante)
 
 	  	marcarRegistroReciente(nuevoVisitante)
-		notify.success('Un nuevo visitante se ha registrado')
+		notify.success('Un nuevo visitante se ha registrado', { sound: true })
 	}
 
 	onMounted(async () =>
@@ -263,6 +262,13 @@
   		  	const visitor = payload?.visitor ?? payload
   		  	manejarNuevoVisitante(visitor)
   		})
+
+		console.log(auth.user)
+	})
+
+	onBeforeUnmount(() => {
+	  	timersResaltado.forEach((timer) => clearTimeout(timer))
+	  	timersResaltado.clear()
 	})
 
 	onUnmounted(() =>
@@ -282,11 +288,6 @@
 		{
 	  	  	echoClient = null
 	  	}
-	})
-
-	onBeforeUnmount(() => {
-	  	timersResaltado.forEach((timer) => clearTimeout(timer))
-	  	timersResaltado.clear()
 	})
 
 </script>
@@ -347,53 +348,10 @@
     	  	</div>
     	</div>
 
-  	  	<!-- BARRA SUPERIOR CON MENÚ DESPLEGABLE -->
-  	  	<nav class="navbar navbar-dark bg-navy py-3 border-bottom border-light border-opacity-10">
-  	  	  	<div class="container">
-				<div class="d-flex flex-wrap align-items-center gap-3">
-					<router-link :to="{ name: 'dashboard' }" class="navbar-brand d-flex align-items-center gap-2 fw-bold mb-0 me-0">
-						<i class="fa-solid fa-anchor text-gold fs-4"></i>
-						<span>
-							PANEL ADMIN
-							<small class="text-gold fw-normal d-none d-sm-inline">
-								| {{ auth.user?.name || 'Administrador' }}
-							</small>
-						</span>
-					</router-link>
-				
-					<!-- MENÚ DESPLEGABLE DE VISTAS -->
-					<div class="dropdown">
-						<button id="dropdownRegistros" class="btn btn-sm btn-gold dropdown-toggle fw-semibold d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-							<i class="fa-solid fa-users"></i>
-							<span>Usuarios Registrados</span>
-						</button>
-						<ul class="dropdown-menu shadow border-0 rounded-3 mt-2" aria-labelledby="dropdownRegistros" style="min-width: 230px; max-height: 70vh; overflow-y: auto;">
-							<li>
-								<h6 class="dropdown-header text-uppercase small fw-bold text-muted">
-									Navegación
-								</h6>
-							</li>
-							<li v-for="vista in vistasSistema" :key="vista.name">
-								<router-link :to="{ name: vista.name }" class="dropdown-item d-flex align-items-center gap-2 py-2 small fw-medium" active-class="active bg-navy text-gold fw-semibold">
-									<i :class="vista.icon" style="width: 18px;"></i>
-									<span>{{ vista.label }}</span>
-								</router-link>
-							</li>
-						</ul>
-					</div>
-				</div>
-			
-				<div class="d-flex gap-2">
-					<button type="button" class="btn btn-sm btn-outline-light" :disabled="cargando" @click="getStartDOM">
-						<i class="fa-solid fa-rotate-right me-1" :class="{ 'fa-spin': cargando }"></i>
-						Actualizar
-					</button>
-					<button type="button" class="btn btn-sm btn-gold fw-semibold" @click="cerrarSesion">
-						<i class="fa-solid fa-right-from-bracket me-1"></i> Salir
-					</button>
-				</div>
-			</div>
-  	  	</nav>
+		<NavBarComponent
+			:auth="auth"
+			@onRefresh="getStartDOM"
+		/>
 	  
   	  	<div class="container py-4">
   	  	  	<!-- CONTADORES RÁPIDOS -->

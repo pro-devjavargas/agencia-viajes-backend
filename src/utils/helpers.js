@@ -14,3 +14,8 @@ export function ErrorResponse(response)
 	}
 	return 
 }
+
+export const cerrarSesion = async () => {
+  	await auth.logout()
+  	router.push({ name: 'login' })
+}
