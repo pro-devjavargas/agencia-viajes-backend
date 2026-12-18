@@ -22,10 +22,10 @@
     }
 
 	const vistasSistema = [
-	    { name: 'dashboard', label: 'Dashboard', icon: 'fa-solid fa-gauge-high' },
-	    { name: 'usuarios', label: 'Usuarios', icon: 'fa-solid fa-users' },
-	    { name: 'lideres', label: 'Líderes', icon: 'fa-solid fa-user-tie' },
-	]
+	    { 	name: 'dashboard', label: 'Dashboard', icon: 'fa-solid fa-gauge-high'	 },
+	    { 	name: 'usuarios', label: 'Usuarios', icon: 'fa-solid fa-users'	 },
+	    { 	name: 'lideres', label: 'Líderes', icon: 'fa-solid fa-user-tie'	 },
+	]	
 	const cargando = ref(false)
 
 </script>
