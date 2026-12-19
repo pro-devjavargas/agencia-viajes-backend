@@ -3,16 +3,14 @@
 	import NavBarComponent from '../components/NavBar/NavBarComponent.vue'
 	import { ref, computed, onMounted, nextTick, onUnmounted, onBeforeUnmount } from 'vue'
 	import { useRouter } from 'vue-router'
-	import { useApi } from '../composables/useApi'
+	import { useApi, getStoredToken } from '../composables/useApi'
 	import { useAuthStore } from '../stores/authStore'
 	import { ErrorResponse } from '../utils/helpers'
-	import { getStoredToken } from '../composables/useApi'
 	import { createEchoClient } from '../services/echo'
 	import { useNotify, soundEnabled, alternarSonido } from '../composables/useNotify'
 
 	const registrosRecientesIds = ref(new Set())
 	const timersResaltado = new Map()
-	// const alternarSonido = alternarSonido()
 	const notify = useNotify()
 	const router = useRouter()
 	const auth = useAuthStore()
@@ -97,7 +95,7 @@
 
 	const nombreLider = (item) =>
 	{
-	  	if(item.agent.toLowerCase() === 'otro' && item.agent_name)
+	  	if(item.agent === null && item.agent_name)
 		{
 	  	  	return item.agent_name
 	  	}
@@ -262,8 +260,6 @@
   		  	const visitor = payload?.visitor ?? payload
   		  	manejarNuevoVisitante(visitor)
   		})
-
-		console.log(auth.user)
 	})
 
 	onBeforeUnmount(() => {
@@ -319,7 +315,7 @@
     	  	  	  	  	  	<div class="small text-muted mt-1">
     	  	  	  	  	  	  	<i class="fa-solid fa-user-tie text-gold-dark me-1"></i>
     	  	  	  	  	  	  	Invitado por:
-    	  	  	  	  	  	  	<strong class="text-dark">{{ registroConfirmar.agent }}</strong>
+    	  	  	  	  	  	  	<strong class="text-dark">{{ registroConfirmar.agent ?? registroConfirmar.agent_name }}</strong>
     	  	  	  	  	  	</div>
     	  	  	  	  	</div>
 					  
@@ -354,7 +350,7 @@
 		/>
 	  
   	  	<div class="container py-4">
-  	  	  	<!-- CONTADORES RÁPIDOS -->
+			
   	  	  	<div class="row g-3 mb-4">
   	  	  	  	<div class="col-6 col-md-4">
   	  	  	  	  	<div class="card border-0 shadow-sm rounded-3 p-3">
@@ -449,7 +445,7 @@
 									<td class="small">
 										<span>{{ item.agent }}</span>
 										<span
-											v-if="item.agent === 'Otro' && item.agent_name"
+											v-if="item.agent === null && item.agent_name"
 											class="badge bg-secondary-subtle text-dark ms-1"
 										>
 											{{item.agent_name}}

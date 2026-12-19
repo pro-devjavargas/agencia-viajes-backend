@@ -1,19 +1,24 @@
 <script setup>
+	const ENDPOINT_AGENTES = import.meta.env.VITE_ENDPOINT_AGENTES
 	import NavBarComponent from '../components/NavBar/NavBarComponent.vue'
-  	import { ref, computed, watch } from 'vue'
+	import { ref, computed, watch, onMounted, nextTick, onUnmounted, onBeforeUnmount } from 'vue'
+	import { useApi } from '../composables/useApi'
   	import { useRouter } from 'vue-router'
   	import { useAuthStore } from '../stores/authStore'
   	import { useNotify } from '../composables/useNotify'
+	import { ErrorResponse } from '../utils/helpers'
 
   	const router = useRouter()
   	const auth = useAuthStore()
   	const notify = useNotify()
-
+	const { get, post, patch, del } = useApi()
+	const cargando = ref(false)
+	const errorCarga = ref('')
 	// 5 registros estáticos iniciales para visualizar el CRUD y la paginación
 	const lideres = ref([
 	  	{
 	  	  	id: 1,
-	  	  	nombre: 'Ederlith Pacheco',
+	  	  	nombre: 'John Doe',
 	  	  	whatsapp: '0414-1195839',
 	  	  	codigo: 'LDR-001',
 	  	  	activo: true,
@@ -264,11 +269,35 @@
 	  	}
 	}
 
-	const cerrarSesion = async () =>
+	const getStartDOM = async () =>
 	{
-	  	await auth.logout()
-	  	router.push({ name: 'login' })
+	  	cargando.value = true
+	  	errorCarga.value = ''
+
+	  	try
+		{
+	  	  	const response = await get(ENDPOINT_AGENTES)		
+			if(response.status)
+			{
+	  	  		registros.value = extraerListaVisitantes(response.data)
+			}
+			else
+			{
+	  			errorCarga.value = response.message || 'No se pudieron cargar los registros desde el servidor.'
+				ErrorResponse(response)
+			}
+	  	}
+		finally
+		{
+	  	  	await nextTick()
+	  	  	cargando.value = false
+	  	}
 	}
+
+	onMounted(async () =>
+	{
+	  	await getStartDOM()
+	})
 </script>
 
 <template>
@@ -329,9 +358,25 @@
     	  	  	  	  	  	</button>
     	  	  	  	  	</div>
     	  	  	  	</div>
+				
+					<!-- LOADER -->
+					<div v-if="cargando" class="text-center py-5">
+						<div class="spinner-border text-gold mb-2" role="status">
+							<span class="visually-hidden">Cargando registros...</span>
+						</div>
+						<div class="small text-muted">Cargando usuarios registrados...</div>
+					</div>
+				
+					<!-- ERROR -->
+					<div v-else-if="errorCarga" class="alert alert-danger d-flex justify-content-between align-items-center">
+						<span class="small">
+							<i class="fa-solid fa-circle-exclamation me-1"></i> {{ errorCarga }}
+						</span>
+						<button type="button" class="btn btn-sm btn-outline-danger" @click="getStartDOM"> Reintentar </button>
+					</div>
 
     	  	  	  	<!-- TABLA -->
-    	  	  	  	<div class="table-responsive">
+    	  	  	  	<div v-else class="table-responsive">
 						<table class="table table-hover align-middle mb-0">
 							<thead class="table-light small text-uppercase">
 								<tr>
@@ -459,7 +504,7 @@
     	  	    	      	<label for="lider_nombre" class="form-label fw-semibold small">
     	  	    	      	  	Nombre Completo <span class="text-danger">*</span>
     	  	    	      	</label>
-    	  	    	      	<input id="lider_nombre" v-model="formLider.nombre" type="text" class="form-control" placeholder="Ej. Ederlith Pacheco" required/>
+    	  	    	      	<input id="lider_nombre" v-model="formLider.nombre" type="text" class="form-control" placeholder="Ej. John Doe" required/>
     	  	    	    </div>
 
     	  	    	    <div class="row g-3 mb-3">

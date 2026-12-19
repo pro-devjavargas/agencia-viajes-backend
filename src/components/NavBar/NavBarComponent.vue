@@ -1,21 +1,20 @@
 <script setup>
-	import { ref/*, computed, onMounted, nextTick, onUnmounted, onBeforeUnmount*/ } from 'vue'
-	import { useRouter } from 'vue-router'
+	import { ref, computed, watch, onMounted/*, nextTick, onUnmounted, onBeforeUnmount*/ } from 'vue'
+	import { useRouter, useRoute } from 'vue-router'
 	import { useNotify, soundEnabled, alternarSonido } from '../../composables/useNotify'
 	const router = useRouter()
+    const route = useRoute()
     const props = defineProps({
         auth: {
             type: Object,
             default: () => ({}),
         },
     })
-
-    const emit = defineEmits(['onRefresh'])
-
     const onRefresh = () => {
         emit('onRefresh')
     }
-
+    const emit = defineEmits(['onRefresh'])
+	const nameCurrentRoute = ref('')
     const cerrarSesion = async () => {
   		await props.auth.logout()
   		router.push({ name: 'login' })
@@ -27,7 +26,12 @@
 	    { 	name: 'lideres', label: 'Líderes', icon: 'fa-solid fa-user-tie'	 },
 	]	
 	const cargando = ref(false)
+	const pathActual = computed(() => route.path)
+	const nombreRuta = computed(() => route.name)
 
+	onMounted(() => {
+		nameCurrentRoute.value = vistasSistema.find(item => item.name === nombreRuta.value).label || ''
+	})
 </script>
 
 <template>
@@ -46,7 +50,7 @@
 				<div class="dropdown">
 					<button id="dropdownRegistros" class="btn btn-sm btn-gold dropdown-toggle fw-semibold d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
 						<i class="fa-solid fa-users"></i>
-						<span>Usuarios Registrados</span>
+						<span>{{ nameCurrentRoute }}</span>
 					</button>
 					<ul class="dropdown-menu shadow border-0 rounded-3 mt-2" aria-labelledby="dropdownRegistros" style="min-width: 230px; max-height: 70vh; overflow-y: auto;">
 						<li>
@@ -69,13 +73,7 @@
 					<i class="fa-solid fa-rotate-right me-1" :class="{ 'fa-spin': cargando }"/>
 					Actualizar
 				</button>
-				<button
-				  	type="button"
-				  	class="btn btn-sm"
-				  	:class="soundEnabled ? 'btn-outline-warning' : 'btn-outline-light opacity-75'"
-				  	:title="soundEnabled ? 'Silenciar alertas sonoras' : 'Activar alertas sonoras'"
-				  	@click="alternarSonido"
-				>
+				<button type="button" class="btn btn-sm" :class="soundEnabled ? 'btn-outline-warning' : 'btn-outline-light opacity-75'" :title="soundEnabled ? 'Silenciar alertas sonoras' : 'Activar alertas sonoras'" @click="alternarSonido">
 				  	<i class="fa-solid" :class="soundEnabled ? 'fa-volume-high' : 'fa-volume-xmark'"/>
 				  	<span class="d-none d-md-inline ms-1">
 				  	  	{{ soundEnabled ? 'Sonido' : 'Silencio' }}

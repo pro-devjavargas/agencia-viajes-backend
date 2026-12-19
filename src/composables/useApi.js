@@ -1,5 +1,4 @@
 import axios from 'axios'
-
 const baseURL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 const TOKEN_KEY = 'incruises_access_token'
 
@@ -50,7 +49,8 @@ function extractErrorMessage(errorData, fallback)
     {
         const firstKey = Object.keys(errorData.errors)[0]
         const firstMsg = errorData.errors[firstKey]?.[0]
-        if (firstMsg) return firstMsg
+        if(firstMsg)
+            return firstMsg
     }
     return fallback
 }
@@ -73,9 +73,7 @@ async function handleRequest(requestPromise)
         const responseData = error.response ? error.response.data : error.message
 
         if(httpStatus === 401)
-        {
             setStoredToken('')
-        }
 
         return {
             status: false,
